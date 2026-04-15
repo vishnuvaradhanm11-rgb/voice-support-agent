@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Support Agent - System Tests</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 1.875rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 2rem;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #475569;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #334155;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .tests-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .test-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            transition: all 0.2s;
+        }
+
+        .test-card.running {
+            background: #1e3a5f;
+            border-color: #3b82f6;
+        }
+
+        .test-card.pass {
+            background: #1e3a28;
+            border-color: #10b981;
+        }
+
+        .test-card.fail {
+            background: #3a1f1f;
+            border-color: #ef4444;
+        }
+
+        .test-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .test-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .test-name {
+            font-weight: 600;
+            font-size: 1.05rem;
+        }
+
+        .test-description {
+            color: #94a3b8;
+            font-size: 0.875rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .test-result {
+            padding: 0.75rem;
+            background: #0f172a;
+            border-radius: 0.375rem;
+            font-family: "Monaco", "Courier New", monospace;
+            font-size: 0.875rem;
+            color: #d1d5db;
+            max-height: 150px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .error {
+            color: #fca5a5;
+        }
+
+        .success {
+            color: #86efac;
+        }
+
+        .warning {
+            color: #fbbf24;
+        }
+
+        .test-time {
+            color: #64748b;
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+        }
+
+        .summary {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .summary-stat {
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+        }
+
+        .stat-value {
+            font-weight: 600;
+        }
+
+        .stat-pass {
+            color: #86efac;
+        }
+
+        .stat-fail {
+            color: #fca5a5;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 0.75rem;
+            height: 0.75rem;
+            border: 2px solid #475569;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 System Tests</h1>
+        <p class="subtitle">Auto-test every part of your voice support agent system</p>
+
+        <div class="button-group">
+            <button class="btn-primary" onclick="runAllTests()">Run All Tests</button>
+            <button class="btn-secondary" onclick="clearResults()">Clear Results</button>
+            <button class="btn-secondary" onclick="toggleDetails()">Toggle Details</button>
+        </div>
+
+        <div class="summary" id="summary" style="display: none;">
+            <div class="summary-stat">
+                <span class="stat-label">Tests run:</span>
+                <span class="stat-value" id="testsRun">0</span>
+            </div>
+            <div class="summary-stat">
+                <span class="stat-label">Passed:</span>
+                <span class="stat-value stat-pass" id="testsPassed">0</span>
+            </div>
+            <div class="summary-stat">
+                <span class="stat-label">Failed:</span>
+                <span class="stat-value stat-fail" id="testsFailed">0</span>
+            </div>
+            <div class="summary-stat">
+                <span class="stat-label">Time:</span>
+                <span class="stat-value" id="testTime">0ms</span>
+            </div>
+        </div>
+
+        <div class="tests-grid" id="testsContainer"></div>
+    </div>
+
+    <script>
+        const BACKEND_URL = "http://localhost:8000";
+        const WS_URL = "ws://localhost:8000";
+        const FRONTEND_PORT = window.location.port || 5173;
+
+        const tests = [
+            {
+                id: "health",
+                name: "Health Check",
+                description: "FastAPI is running and reachable",
+                icon: "❤️",
+                run: async () => {
+                    const res = await fetch(`${BACKEND_URL}/health`);
+                    const data = await res.json();
+                    if (data.status !== "ok") throw new Error("Health check failed");
+                    return `Status: ${data.status}\nUptime: ${data.uptime}s`;
+                }
+            },
+            {
+                id: "upload",
+                name: "Document Upload",
+                description: "Test file upload and ChromaDB indexing",
+                icon: "📄",
+                run: async () => {
+                    // Create a dummy PDF-like file
+                    const content = "This is a test document for RAG system testing.";
+                    const blob = new Blob([content], { type: "text/plain" });
+                    const file = new File([blob], "test.txt", { type: "text/plain" });
+                    
+                    const formData = new FormData();
+                    formData.append("file", file);
+                    
+                    const res = await fetch(`${BACKEND_URL}/upload`, {
+                        method: "POST",
+                        body: formData
+                    });
+                    
+                    const data = await res.json();
+                    return `Filename: ${data.filename}\nChunks indexed: ${data.chunks}\nEmbeddings created: ${data.embeddings}`;
+                }
+            },
+            {
+                id: "stt",
+                name: "Whisper STT",
+                description: "Speech-to-text endpoint accepts audio",
+                icon: "🎤",
+                run: async () => {
+                    // Create a silent WAV file (440 Hz for 1 second)
+                    const wav = createSilentWav(1.0);
+                    const formData = new FormData();
+                    formData.append("audio", new Blob([wav], { type: "audio/wav" }), "test.wav");
+                    
+                    const res = await fetch(`${BACKEND_URL}/audio`, {
+                        method: "POST",
+                        body: formData
+                    });
+                    
+                    if (!res.ok) throw new Error(`Failed: ${res.status}`);
+                    const data = await res.json();
+                    return `Transcript: "${data.text || ''}"\nLanguage: ${data.language}\nConfidence: ${((data.confidence || 0.5) * 100).toFixed(1)}%`;
+                }
+            },
+            {
+                id: "websocket",
+                name: "WebSocket Connection",
+                description: "Real-time chat WebSocket handshake",
+                icon: "🔌",
+                run: async () => {
+                    return new Promise((resolve, reject) => {
+                        const ws = new WebSocket(`${WS_URL}/chat?session_id=test_${Date.now()}`);
+                        const timeout = setTimeout(() => {
+                            ws.close();
+                            reject(new Error("WebSocket connection timeout"));
+                        }, 5000);
+
+                        ws.onopen = () => {
+                            clearTimeout(timeout);
+                            resolve(`Connected\nReady state: OPEN (${ws.readyState})`);
+                        };
+
+                        ws.onerror = (err) => {
+                            clearTimeout(timeout);
+                            reject(new Error(`WebSocket error: ${err.message}`));
+                        };
+
+                        ws.onclose = () => {
+                            clearTimeout(timeout);
+                        };
+
+                        setTimeout(() => {
+                            if (ws.readyState === WebSocket.OPEN) ws.close();
+                        }, 2000);
+                    });
+                }
+            },
+            {
+                id: "history",
+                name: "Session History",
+                description: "Retrieve conversation history from endpoint",
+                icon: "📜",
+                run: async () => {
+                    const res = await fetch(`${BACKEND_URL}/history?session_id=user_1`);
+                    const data = await res.json();
+                    return `Messages: ${data.messages.length}\nSession ID: ${data.session_id}\nStatus: ${data.status}`;
+                }
+            },
+            {
+                id: "pipeline",
+                name: "RAG + LLM Pipeline",
+                description: "End-to-end: audio → STT → RAG → Groq → TTS",
+                icon: "🔗",
+                run: async () => {
+                    // Create a small silent WAV
+                    const wav = createSilentWav(0.5);
+                    const formData = new FormData();
+                    formData.append("audio", new Blob([wav], { type: "audio/wav" }), "full_test.wav");
+                    
+                    const res = await fetch(`${BACKEND_URL}/full-pipeline`, {
+                        method: "POST",
+                        body: formData,
+                        headers: {
+                            "X-Session-Id": "test_pipeline"
+                        }
+                    });
+                    
+                    if (!res.ok) throw new Error(`Pipeline failed: ${res.status}`);
+                    const data = await res.json();
+                    return `Status: ${data.status}\nPath: audio → STT → RAG → LLM → TTS\nAudio bytes: ${data.audio_bytes || "N/A"}`;
+                }
+            },
+            {
+                id: "cors",
+                name: "CORS Headers",
+                description: "Frontend origin is allowed in responses",
+                icon: "🔐",
+                run: async () => {
+                    // Test a simple GET request and check for CORS headers
+                    const res = await fetch(`${BACKEND_URL}/health`);
+                    
+                    const allowOrigin = res.headers.get("access-control-allow-origin") || "Not set";
+                    const allowMethods = res.headers.get("access-control-allow-methods") || "Not set";
+                    
+                    if (!allowOrigin || (allowOrigin !== "*" && !allowOrigin.includes("localhost"))) {
+                        throw new Error(`CORS not properly configured. Allow-Origin: ${allowOrigin}`);
+                    }
+                    
+                    return `Allow-Origin: ${allowOrigin}\nAllow-Methods: ${allowMethods}`;
+                }
+            }
+        ];
+
+        let results = {};
+        let isRunning = false;
+
+        function createSilentWav(duration = 1.0) {
+            const sampleRate = 16000;
+            const samples = Math.floor(sampleRate * duration);
+            const audioBuffer = new ArrayBuffer(44 + samples * 2);
+            const view = new DataView(audioBuffer);
+
+            // WAV header
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+
+            writeString(0, "RIFF");
+            view.setUint32(4, 36 + samples * 2, true);
+            writeString(8, "WAVE");
+            writeString(12, "fmt ");
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(36, "data");
+            view.setUint32(40, samples * 2, true);
+
+            // Silent audio data (zeros)
+            for (let i = 0; i < samples; i++) {
+                view.setInt16(44 + i * 2, 0, true);
+            }
+
+            return audioBuffer;
+        }
+
+        async function runTest(test) {
+            const start = performance.now();
+            try {
+                const result = await test.run();
+                const duration = performance.now() - start;
+                results[test.id] = { status: "pass", result, duration };
+            } catch (error) {
+                const duration = performance.now() - start;
+                results[test.id] = { status: "fail", result: error.message, duration };
+            }
+        }
+
+        async function runAllTests() {
+            if (isRunning) return;
+            isRunning = true;
+            results = {};
+            clearResults();
+
+            const testStart = performance.now();
+            for (const test of tests) {
+                renderTestCard(test, "running");
+                await runTest(test);
+                renderTestCard(test, results[test.id].status);
+            }
+            const testDuration = performance.now() - testStart;
+
+            updateSummary(testDuration);
+            isRunning = false;
+        }
+
+        function renderTestCard(test, status = null) {
+            let container = document.getElementById("testsContainer");
+            if (!container) return;
+
+            let card = document.getElementById(test.id);
+            if (!card) {
+                card = document.createElement("div");
+                card.id = test.id;
+                card.className = "test-card";
+                container.appendChild(card);
+            }
+
+            const result = results[test.id];
+            const statusClass = status || "neutral";
+            const icon = status === "pass" ? "✓" : status === "fail" ? "✗" : status === "running" ? '<div class="spinner"></div>' : "○";
+
+            card.className = `test-card ${statusClass}`;
+            card.innerHTML = `
+                <div class="test-header">
+                    <span class="test-icon">${icon}</span>
+                    <span class="test-name">${test.name}</span>
+                </div>
+                <p class="test-description">${test.description}</p>
+                ${result ? `
+                    <div class="test-result">
+                        <span class="${result.status === "pass" ? "success" : "error"}">
+                            ${result.result}
+                        </span>
+                    </div>
+                    <div class="test-time">${result.duration.toFixed(0)}ms</div>
+                ` : ""}
+            `;
+        }
+
+        function updateSummary(duration) {
+            const passed = Object.values(results).filter(r => r.status === "pass").length;
+            const failed = Object.values(results).filter(r => r.status === "fail").length;
+            const total = Object.keys(results).length;
+
+            document.getElementById("summary").style.display = "block";
+            document.getElementById("testsRun").textContent = total;
+            document.getElementById("testsPassed").textContent = passed;
+            document.getElementById("testsFailed").textContent = failed;
+            document.getElementById("testTime").textContent = `${duration.toFixed(0)}ms`;
+        }
+
+        function clearResults() {
+            results = {};
+            document.getElementById("testsContainer").innerHTML = "";
+            document.getElementById("summary").style.display = "none";
+            tests.forEach(test => renderTestCard(test));
+        }
+
+        function toggleDetails() {
+            const cards = document.querySelectorAll(".test-result");
+            cards.forEach(card => {
+                card.style.display = card.style.display === "none" ? "block" : "none";
+            });
+        }
+
+        // Initialize
+        clearResults();
+    </script>
+</body>
+</html>
